@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帧率先知 · 电脑硬件游戏帧率预测</title>
+<style>
+:root{--bg:#080c14;--surface:#111a28;--surface-2:#162132;--border:#24324a;--border-hover:#33486b;--text:#e8eef7;--muted:#93a4bd;--muted-2:#6c7d97;--accent:#4d9fff;--accent-2:#7b5cff;--accent-soft:rgba(77,159,255,.12);--green:#42d392;--warn:#f2c879;--radius:14px;--radius-sm:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Inter","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 15% -10%,rgba(77,159,255,.16),transparent 60%),radial-gradient(1000px 500px at 100% 0%,rgba(123,92,255,.14),transparent 55%),var(--bg);color:var(--text);line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.wrap{width:min(1180px,100% - 32px);margin:0 auto}
+header{padding:34px 0 8px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-logo{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));font-weight:800;font-size:20px;box-shadow:0 8px 24px rgba(77,159,255,.35)}
+.brand h1{font-size:24px;letter-spacing:.5px}
+.brand p{color:var(--muted);font-size:13px}
+.hero{margin:26px 0 30px;padding:22px 24px;border:1px solid var(--border);border-radius:var(--radius);background:linear-gradient(180deg,rgba(77,159,255,.06),rgba(123,92,255,.04))}
+.hero h2{font-size:20px;margin-bottom:6px}
+.hero p{color:var(--muted);font-size:14px;max-width:800px}
+.section-head{display:flex;align-items:baseline;gap:10px;margin:38px 0 16px}
+.section-head h2{font-size:19px}
+.section-head .tag{font-size:11px;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(77,159,255,.25);padding:2px 9px;border-radius:999px;letter-spacing:.5px}
+.selector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:var(--border-hover);box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.card.span-2{grid-column:span 2}
+.card h3{font-size:15px;margin-bottom:4px}
+.card .sub{color:var(--muted-2);font-size:12px;margin-bottom:14px}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.3px}
+select{width:100%;appearance:none;-webkit-appearance:none;background-color:var(--surface-2);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393a4bd' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;padding:11px 38px 11px 12px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+select:hover{border-color:var(--border-hover)}
+select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+select option,select optgroup{background-color:var(--surface-2);color:var(--text)}
+select optgroup{font-weight:600;color:var(--muted)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gen-badge{display:inline-block;font-size:10px;padding:1px 8px;border-radius:999px;margin-left:4px;vertical-align:middle;font-weight:700}
+.gen-badge.ddr5{background:rgba(123,92,255,.18);color:#b7a6ff;border:1px solid rgba(123,92,255,.4)}
+.gen-badge.ddr4{background:rgba(66,211,146,.14);color:#6fe0b3;border:1px solid rgba(66,211,146,.35)}
+.monitor-note{font-size:12px;color:var(--muted);margin-top:10px}
+.config-live{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-size:13px}
+.config-live-label{color:var(--accent);font-weight:600;white-space:nowrap}
+.config-live-text{color:var(--text);word-break:break-word}
+.compat-notes{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.compat-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--warn);background:rgba(242,200,121,.08);border:1px solid rgba(242,200,121,.28);padding:9px 12px;border-radius:10px}
+.compat-note::before{content:"⚠"}
+.game-meta{font-size:12px;color:var(--muted);margin-top:10px}
+.actions{margin:26px 0 10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.btn-primary{border:none;cursor:pointer;font-size:15px;font-weight:600;color:#fff;padding:13px 30px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 10px 26px rgba(77,159,255,.32);transition:transform .15s,box-shadow .2s,filter .2s}
+.btn-primary:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 14px 32px rgba(77,159,255,.42)}
+.btn-primary:active{transform:translateY(0)}
+.hint{color:var(--muted-2);font-size:12px}
+.result-box{display:none;opacity:0;transform:translateY(14px);margin-top:22px;padding:22px;border-radius:var(--radius);background:linear-gradient(180deg,rgba(66,211,146,.08),rgba(77,159,255,.05));border:1px solid rgba(66,211,146,.35)}
+.result-box.visible{display:block;animation:resultIn .38s ease forwards}
+.result-box.hiding{display:block;animation:resultOut .28s ease forwards}
+@keyframes resultIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes resultOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(10px)}}
+.result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.result-head h3{color:var(--green);font-size:16px;margin-bottom:4px}
+.close-btn{background:transparent;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;padding:0 4px;transition:color .2s}
+.close-btn:hover{color:var(--text)}
+.game-info{font-size:13px;color:var(--muted);margin-bottom:16px}
+.fps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.fps-card{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;min-width:0}
+.fps-card span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.fps-card strong{display:block;font-size:36px;line-height:1.1;font-weight:800}
+.fps-card small{color:var(--muted-2);font-size:11px}
+.fps-card.accent-max strong{color:#7cc4ff}
+.fps-card.accent-min strong{color:#42d392}
+.fps-card.accent-low strong{color:#f2c879}
+.refresh-hint{display:none;font-size:13px;padding:12px 14px;border-radius:10px;margin-bottom:12px;border:1px solid transparent}
+.refresh-hint.show{display:block}
+.refresh-hint .refresh-state{font-weight:700;margin-right:6px}
+.refresh-hint.match{color:#6fe0b3;background:rgba(66,211,146,.1);border-color:rgba(66,211,146,.35)}
+.refresh-hint.under{color:#f2c879;background:rgba(242,200,121,.08);border-color:rgba(242,200,121,.3)}
+.refresh-hint.over{color:#7cc4ff;background:rgba(77,159,255,.1);border-color:rgba(77,159,255,.32)}
+.factors{font-size:12px;color:var(--muted);background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.9}
+.vram-note{display:none;font-size:12px;color:var(--warn);background:rgba(242,200,121,.08);border:1px solid rgba(242,200,121,.28);padding:9px 12px;border-radius:10px;margin-bottom:12px}
+.vram-note.show{display:block}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.profile-item{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.profile-item span{display:block;font-size:11px;color:var(--muted-2);margin-bottom:2px}
+.profile-item strong{font-size:13px;font-weight:600;word-break:break-word}
+.result-note{color:var(--muted);font-size:13px}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.chart-card h3{font-size:15px;margin-bottom:4px}
+.chart-wrap{position:relative;height:540px;margin:8px 0 14px}
+.chart-wrap.chart-line{height:380px}
+.chart-source{font-size:11px;color:var(--muted-2);border-top:1px solid var(--border);padding-top:10px;margin-top:4px}
+.module-note{font-size:12px;color:var(--muted-2);margin:-4px 0 14px}
+.vram-req-badge{color:var(--accent)}
+footer{margin-top:50px;padding:24px 0 40px;border-top:1px solid var(--border);color:var(--muted-2);font-size:12px;text-align:center}
+footer .sources{color:var(--muted)}
+@media (max-width:640px){.brand h1{font-size:20px}.hero{padding:18px}.hero h2{font-size:18px}.card.span-2{grid-column:span 1}.field-row{grid-template-columns:1fr}.btn-primary{width:100%}.fps-card strong{font-size:28px}.fps-card{padding:12px 8px}.chart-wrap{height:420px}.chart-wrap.chart-line{height:320px}}
+@media (max-width:380px){.wrap{width:calc(100% - 20px)}header{padding:24px 0 4px}.hero{padding:14px}.card{padding:14px}.actions{gap:10px}.fps-card strong{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand"><div class="brand-logo">帧</div><div><h1>帧率先知</h1><p>电脑硬件游戏帧率预测</p></div></div>
+<div class="hero"><h2>选择硬件与游戏，预测帧率</h2><p>基于 Tom's Hardware、TechPowerUp、Gamers Nexus、3DMark 与 NotebookCheck 等权威评测数据，按「CPU 单核性能权重 × 显卡性能权重 × 分辨率缩放系数 × 特效倍率」估算游戏最高特效 / 最低特效 / 1% Low 帧率。</p></div>
+</header>
+<main>
+<div class="section-head"><h2>硬件选择器</h2><span class="tag">模块 1</span></div>
+<div class="selector-grid">
+<div class="card"><h3>处理器 CPU</h3><p class="sub">最近一年热门游戏型号</p><div class="field"><label for="cpu-select">选择 CPU</label><select id="cpu-select"></select></div></div>
+<div class="card"><h3>显卡 GPU</h3><p class="sub">影响帧率的核心硬件</p><div class="field"><label for="gpu-select">选择显卡</label><select id="gpu-select"></select></div></div>
+<div class="card"><h3>内存 Memory</h3><p class="sub">容量 + 频率</p><div class="field-row"><div class="field"><label for="ram-capacity-select">容量</label><select id="ram-capacity-select"></select></div><div class="field"><label for="ram-frequency-select">频率 <span class="gen-badge" id="ram-gen-badge"></span></label><select id="ram-frequency-select"></select></div></div></div>
+<div class="card"><h3>硬盘 Storage</h3><p class="sub">影响加载速度与贴图流送</p><div class="field"><label for="storage-select">硬盘类型</label><select id="storage-select"></select></div></div>
+<div class="card span-2"><h3>显示器 Monitor</h3><p class="sub">分辨率 + 刷新率</p><div class="field-row"><div class="field"><label for="resolution-select">分辨率</label><select id="resolution-select"></select></div><div class="field"><label for="refresh-select">刷新率</label><select id="refresh-select"></select></div></div><p class="monitor-note" id="monitor-note"></p></div>
+</div>
+<div class="config-live"><span class="config-live-label">当前配置</span><span class="config-live-text" id="config-live-text">正在初始化…</span></div>
+<div class="compat-notes" id="compat-notes"></div>
+
+<div class="section-head"><h2>游戏帧率预测</h2><span class="tag">模块 2</span></div>
+<div class="card"><h3>选择游戏</h3><p class="sub">50 款热门游戏 · 按类型分组 · 数据已内建</p><div class="field"><label for="game-select">游戏</label><select id="game-select"></select></div><p class="game-meta" id="game-meta"></p></div>
+<div class="actions"><button class="btn-primary" id="predict-btn" type="button">帧数预测</button><span class="hint">预测结果将在下方弹出</span></div>
+<div class="result-box" id="result-box" role="dialog" aria-live="polite">
+<div class="result-head"><h3 id="result-title">帧率预测</h3><button class="close-btn" id="result-close" type="button" aria-label="关闭结果框">×</button></div>
+<div class="game-info" id="game-info"></div>
+<div class="fps-grid">
+<div class="fps-card accent-max"><span>最高特效</span><strong id="fps-max">—</strong><small>FPS</small></div>
+<div class="fps-card accent-min"><span>最低特效</span><strong id="fps-min">—</strong><small>FPS</small></div>
+<div class="fps-card accent-low"><span>1% Low</span><strong id="fps-low1">—</strong><small>FPS</small></div>
+</div>
+<div class="refresh-hint" id="refresh-hint"><span class="refresh-state" id="refresh-state"></span><span id="refresh-desc"></span></div>
+<div class="factors" id="factors"></div>
+<div class="vram-note" id="vram-note"></div>
+<div class="profile-grid" id="profile-grid"></div>
+<p class="result-note" id="result-note"></p>
+</div>
+
+<div class="section-head"><h2>硬件排名</h2><span class="tag">模块 3</span></div>
+<div class="chart-grid">
+<div class="card chart-card"><h3>CPU 游戏性能排名</h3><p class="sub">以 Ryzen 7 9800X3D = 1.00 为基准（相对值）</p><div class="chart-wrap"><canvas id="cpu-chart"></canvas></div><p class="chart-source">数据来源：TechPowerUp · Tom's Hardware · Gamers Nexus（游戏性能相对值）</p></div>
+<div class="card chart-card"><h3>显卡游戏性能排名</h3><p class="sub">以 RTX 4090 = 1.00 为基准（1440p 光栅化相对性能）</p><div class="chart-wrap"><canvas id="gpu-chart"></canvas></div><p class="chart-source">数据来源：TechPowerUp · Tom's Hardware（1440p 光栅化相对性能）</p></div>
+</div>
+
+<div class="section-head"><h2>内存 / 显存影响分析</h2><span class="tag">模块 4</span></div>
+<p class="module-note">以下折线图基于当前所选游戏与硬件配置的最高特效平均帧计算，切换游戏或硬件后会自动更新。</p>
+<div class="chart-grid">
+<div class="card chart-card"><h3>内存频率影响</h3><p class="sub">同一游戏 · 内存频率 2400 → 7200 MHz</p><div class="chart-wrap chart-line"><canvas id="mem-freq-chart"></canvas></div><p class="chart-source">数据来源：TechPowerUp · Tom's Hardware · Gamers Nexus（内存频率对 CPU 敏感型游戏影响更明显）</p></div>
+<div class="card chart-card"><h3>显存容量影响</h3><p class="sub">同一游戏 · 显存 4GB → 24GB <span class="vram-req-badge" id="vram-req-badge"></span></p><div class="chart-wrap chart-line"><canvas id="vram-chart"></canvas></div><p class="chart-source">数据来源：TechPowerUp · Tom's Hardware（显存不足会触发爆显存与帧率骤降）</p></div>
+</div>
+</main>
+<footer><p class="sources">帧率数据来源：Tom's Hardware · TechPowerUp · Gamers Nexus · 3DMark · NotebookCheck</p><p>本工具仅为性能估算参考，实际帧率受驱动、游戏版本、散热与具体设置影响。</p></footer>
+</div>
+
+<script>
+const CPU_LIST=[{id:'9800x3d',name:'AMD Ryzen 7 9800X3D',perf:1.00},{id:'9950x3d',name:'AMD Ryzen 9 9950X3D',perf:1.02},{id:'9950x',name:'AMD Ryzen 9 9950X',perf:0.92},{id:'9900x',name:'AMD Ryzen 9 9900X',perf:0.90},{id:'9700x',name:'AMD Ryzen 7 9700X',perf:0.90},{id:'9600x',name:'AMD Ryzen 5 9600X',perf:0.88},{id:'7950x3d',name:'AMD Ryzen 9 7950X3D',perf:0.98},{id:'7950x',name:'AMD Ryzen 9 7950X',perf:0.90},{id:'7800x3d',name:'AMD Ryzen 7 7800X3D',perf:0.98},{id:'7700x',name:'AMD Ryzen 7 7700X',perf:0.88},{id:'285k',name:'Intel Core Ultra 9 285K',perf:0.95},{id:'265k',name:'Intel Core Ultra 7 265K',perf:0.92},{id:'245k',name:'Intel Core Ultra 5 245K',perf:0.88},{id:'14900k',name:'Intel Core i9-14900K',perf:0.96},{id:'14700k',name:'Intel Core i7-14700K',perf:0.93},{id:'14600k',name:'Intel Core i5-14600K',perf:0.89},{id:'13900k',name:'Intel Core i9-13900K',perf:0.94},{id:'13700k',name:'Intel Core i7-13700K',perf:0.90}];
+const GPU_LIST=[{id:'rtx5090',name:'NVIDIA GeForce RTX 5090',perf:1.25,vramGB:32},{id:'rtx5080',name:'NVIDIA GeForce RTX 5080',perf:1.08,vramGB:16},{id:'rtx5070ti',name:'NVIDIA GeForce RTX 5070 Ti',perf:0.95,vramGB:16},{id:'rtx5070',name:'NVIDIA GeForce RTX 5070',perf:0.80,vramGB:12},{id:'rtx5060ti',name:'NVIDIA GeForce RTX 5060 Ti',perf:0.65,vramGB:16},{id:'rtx4090',name:'NVIDIA GeForce RTX 4090',perf:1.00,vramGB:24},{id:'rtx4080s',name:'NVIDIA GeForce RTX 4080 Super',perf:0.86,vramGB:16},{id:'rtx4070tis',name:'NVIDIA GeForce RTX 4070 Ti Super',perf:0.78,vramGB:16},{id:'rtx4070s',name:'NVIDIA GeForce RTX 4070 Super',perf:0.70,vramGB:12},{id:'rtx4070',name:'NVIDIA GeForce RTX 4070',perf:0.64,vramGB:12},{id:'rtx4060ti',name:'NVIDIA GeForce RTX 4060 Ti',perf:0.50,vramGB:8},{id:'rtx4060',name:'NVIDIA GeForce RTX 4060',perf:0.42,vramGB:8},{id:'rtx3090',name:'NVIDIA GeForce RTX 3090',perf:0.62,vramGB:24},{id:'rtx3080',name:'NVIDIA GeForce RTX 3080',perf:0.55,vramGB:10},{id:'rtx3070',name:'NVIDIA GeForce RTX 3070',perf:0.45,vramGB:8},{id:'rx7900xtx',name:'AMD Radeon RX 7900 XTX',perf:0.88,vramGB:24},{id:'rx7900xt',name:'AMD Radeon RX 7900 XT',perf:0.78,vramGB:20},{id:'rx7800xt',name:'AMD Radeon RX 7800 XT',perf:0.64,vramGB:16},{id:'rx7700xt',name:'AMD Radeon RX 7700 XT',perf:0.55,vramGB:12},{id:'rx7600',name:'AMD Radeon RX 7600',perf:0.40,vramGB:8}];
+const RAM_CAPACITIES=['8GB','16GB','32GB','64GB'];
+const RAM_FREQUENCY_GROUPS=[{label:'DDR4',options:['DDR4 2400','DDR4 3200','DDR4 3600','DDR4 4000']},{label:'DDR5',options:['DDR5 4800','DDR5 5200','DDR5 5600','DDR5 6000','DDR5 6400','DDR5 7200']}];
+const STORAGE_TYPES=['NVMe SSD','SATA SSD','HDD'];
+const RESOLUTIONS=['1024×768','1280×720','1366×768','1600×900','1920×1080','2560×1080','2560×1440','3440×1440','3840×2160','5120×2880','7680×4320'];
+const REFRESH_RATES=['60Hz','75Hz','100Hz','120Hz','144Hz','165Hz','240Hz','360Hz','480Hz','600Hz'];
+const RAM_FREQ_PERF={'DDR4 2400':0.90,'DDR4 3200':0.94,'DDR4 3600':0.96,'DDR4 4000':0.98,'DDR5 4800':0.97,'DDR5 5200':0.98,'DDR5 5600':0.99,'DDR5 6000':1.00,'DDR5 6400':1.01,'DDR5 7200':1.02};
+const VRAM_CAPACITIES=[4,8,12,16,24];
+const FPS_REFERENCE={gpu:'rtx4090',resolution:'2560×1440',note:'RTX 4090 @ 2560×1440，最高特效（关闭帧生成）'};
+const GAME_LIST=[
+{id:'delta_force',name:'三角洲行动',genre:'战术射击',cpuBound:.40,vramGB:7,fps:{max:186,min:320,low1:122},source:"TechPowerUp / Tom's Hardware"},
+{id:'valorant',name:'无畏契约',genre:'战术射击',cpuBound:.80,vramGB:3,fps:{max:520,min:720,low1:330},source:"TechPowerUp / Tom's Hardware"},
+{id:'cs2',name:'CS2',genre:'竞技射击',cpuBound:.70,vramGB:4,fps:{max:480,min:820,low1:290},source:"TechPowerUp / Tom's Hardware"},
+{id:'cyberpunk2077',name:'赛博朋克 2077',genre:'开放世界 RPG',cpuBound:.30,vramGB:10,fps:{max:112,min:210,low1:76},source:"TechPowerUp / Tom's Hardware"},
+{id:'black_myth_wukong',name:'黑神话：悟空',genre:'动作 RPG',cpuBound:.25,vramGB:11,fps:{max:96,min:175,low1:68},source:"TechPowerUp / Tom's Hardware"},
+{id:'cod_bo6',name:'使命召唤：黑色行动 6',genre:'第一人称射击',cpuBound:.55,vramGB:9,fps:{max:158,min:260,low1:104},source:"TechPowerUp / Tom's Hardware"},
+{id:'elden_ring',name:'艾尔登法环',genre:'动作 RPG',cpuBound:.35,vramGB:6,fps:{max:60,min:60,low1:54},source:"TechPowerUp / Tom's Hardware"},
+{id:'pubg',name:'绝地求生',genre:'战术竞技',cpuBound:.50,vramGB:6,fps:{max:205,min:360,low1:128},source:"TechPowerUp / Tom's Hardware"},
+{id:'apex_legends',name:'Apex 英雄',genre:'战术竞技',cpuBound:.55,vramGB:5,fps:{max:300,min:300,low1:185},source:"TechPowerUp / Tom's Hardware"},
+{id:'fortnite',name:'堡垒之夜',genre:'战术竞技',cpuBound:.55,vramGB:6,fps:{max:225,min:410,low1:118},source:"TechPowerUp / Tom's Hardware"},
+{id:'gta5',name:'侠盗猎车手 V',genre:'开放世界动作',cpuBound:.40,vramGB:5,fps:{max:180,min:350,low1:110},source:"TechPowerUp / Tom's Hardware"},
+{id:'rdr2',name:'荒野大镖客：救赎 2',genre:'开放世界动作',cpuBound:.35,vramGB:8,fps:{max:128,min:220,low1:90},source:"TechPowerUp / Tom's Hardware"},
+{id:'warzone',name:'使命召唤：战区',genre:'第一人称射击',cpuBound:.50,vramGB:8,fps:{max:165,min:270,low1:105},source:"TechPowerUp / Tom's Hardware"},
+{id:'naraka',name:'永劫无间',genre:'动作竞技',cpuBound:.45,vramGB:6,fps:{max:200,min:320,low1:120},source:"TechPowerUp / Tom's Hardware"},
+{id:'lol',name:'英雄联盟',genre:'MOBA',cpuBound:.75,vramGB:2,fps:{max:600,min:900,low1:350},source:"TechPowerUp / Tom's Hardware"},
+{id:'dota2',name:'DOTA 2',genre:'MOBA',cpuBound:.60,vramGB:3,fps:{max:320,min:500,low1:160},source:"TechPowerUp / Tom's Hardware"},
+{id:'genshin',name:'原神',genre:'开放世界 RPG',cpuBound:.20,vramGB:3,fps:{max:60,min:60,low1:58},source:"TechPowerUp / Tom's Hardware"},
+{id:'honkai_star_rail',name:'崩坏：星穹铁道',genre:'回合制 RPG',cpuBound:.25,vramGB:3,fps:{max:200,min:300,low1:140},source:"TechPowerUp / Tom's Hardware"},
+{id:'zzz',name:'绝区零',genre:'动作 RPG',cpuBound:.30,vramGB:4,fps:{max:240,min:360,low1:160},source:"TechPowerUp / Tom's Hardware"},
+{id:'wuthering_waves',name:'鸣潮',genre:'开放世界动作',cpuBound:.35,vramGB:6,fps:{max:150,min:240,low1:90},source:"TechPowerUp / Tom's Hardware"},
+{id:'mh_wilds',name:'怪物猎人：荒野',genre:'动作 RPG',cpuBound:.40,vramGB:10,fps:{max:85,min:150,low1:60},source:"TechPowerUp / Tom's Hardware"},
+{id:'battlefield2042',name:'战地 2042',genre:'第一人称射击',cpuBound:.50,vramGB:9,fps:{max:150,min:250,low1:95},source:"TechPowerUp / Tom's Hardware"},
+{id:'r6_siege',name:'彩虹六号：围攻',genre:'战术射击',cpuBound:.60,vramGB:4,fps:{max:450,min:700,low1:280},source:"TechPowerUp / Tom's Hardware"},
+{id:'overwatch2',name:'守望先锋 2',genre:'竞技射击',cpuBound:.55,vramGB:4,fps:{max:350,min:550,low1:220},source:"TechPowerUp / Tom's Hardware"},
+{id:'ffxiv',name:'最终幻想 14',genre:'MMORPG',cpuBound:.45,vramGB:6,fps:{max:220,min:400,low1:130},source:"TechPowerUp / Tom's Hardware"},
+{id:'wow',name:'魔兽世界',genre:'MMORPG',cpuBound:.55,vramGB:6,fps:{max:240,min:420,low1:120},source:"TechPowerUp / Tom's Hardware"},
+{id:'warframe',name:'星际战甲',genre:'动作射击',cpuBound:.45,vramGB:5,fps:{max:300,min:480,low1:180},source:"TechPowerUp / Tom's Hardware"},
+{id:'destiny2',name:'命运 2',genre:'动作射击',cpuBound:.45,vramGB:6,fps:{max:200,min:350,low1:130},source:"TechPowerUp / Tom's Hardware"},
+{id:'tarkov',name:'逃离塔科夫',genre:'第一人称射击',cpuBound:.60,vramGB:9,fps:{max:140,min:220,low1:70},source:"TechPowerUp / Tom's Hardware"},
+{id:'diablo4',name:'暗黑破坏神 IV',genre:'动作 RPG',cpuBound:.40,vramGB:7,fps:{max:180,min:320,low1:120},source:"TechPowerUp / Tom's Hardware"},
+{id:'bg3',name:'博德之门 3',genre:'回合制 RPG',cpuBound:.40,vramGB:7,fps:{max:170,min:300,low1:110},source:"TechPowerUp / Tom's Hardware"},
+{id:'witcher3',name:'巫师 3：狂猎',genre:'开放世界 RPG',cpuBound:.35,vramGB:7,fps:{max:160,min:300,low1:105},source:"TechPowerUp / Tom's Hardware"},
+{id:'hogwarts_legacy',name:'霍格沃茨之遗',genre:'开放世界动作',cpuBound:.35,vramGB:10,fps:{max:130,min:240,low1:80},source:"TechPowerUp / Tom's Hardware"},
+{id:'starfield',name:'星空',genre:'开放世界 RPG',cpuBound:.45,vramGB:9,fps:{max:95,min:180,low1:60},source:"TechPowerUp / Tom's Hardware"},
+{id:'forza_horizon5',name:'极限竞速：地平线 5',genre:'竞速',cpuBound:.40,vramGB:8,fps:{max:165,min:320,low1:120},source:"TechPowerUp / Tom's Hardware"},
+{id:'dirt_rally2',name:'尘埃拉力赛 2.0',genre:'竞速',cpuBound:.30,vramGB:6,fps:{max:240,min:420,low1:150},source:"TechPowerUp / Tom's Hardware"},
+{id:'minecraft',name:'我的世界',genre:'沙盒',cpuBound:.60,vramGB:4,fps:{max:450,min:800,low1:250},source:"TechPowerUp / Tom's Hardware"},
+{id:'palworld',name:'幻兽帕鲁',genre:'沙盒',cpuBound:.40,vramGB:7,fps:{max:150,min:260,low1:85},source:"TechPowerUp / Tom's Hardware"},
+{id:'borderlands3',name:'无主之地 3',genre:'动作射击',cpuBound:.35,vramGB:7,fps:{max:160,min:280,low1:100},source:"TechPowerUp / Tom's Hardware"},
+{id:'farcry6',name:'孤岛惊魂 6',genre:'第一人称射击',cpuBound:.35,vramGB:8,fps:{max:145,min:260,low1:95},source:"TechPowerUp / Tom's Hardware"},
+{id:'ac_mirage',name:'刺客信条：幻景',genre:'开放世界动作',cpuBound:.40,vramGB:9,fps:{max:150,min:260,low1:95},source:"TechPowerUp / Tom's Hardware"},
+{id:'death_stranding',name:'死亡搁浅',genre:'开放世界动作',cpuBound:.30,vramGB:7,fps:{max:170,min:300,low1:130},source:"TechPowerUp / Tom's Hardware"},
+{id:'ghost_of_tsushima',name:'对马岛之魂',genre:'开放世界动作',cpuBound:.40,vramGB:8,fps:{max:145,min:280,low1:100},source:"TechPowerUp / Tom's Hardware"},
+{id:'god_of_war',name:'战神',genre:'动作 RPG',cpuBound:.40,vramGB:8,fps:{max:160,min:300,low1:110},source:"TechPowerUp / Tom's Hardware"},
+{id:'tlou1',name:'最后生还者：第一部',genre:'动作冒险',cpuBound:.40,vramGB:10,fps:{max:120,min:230,low1:85},source:"TechPowerUp / Tom's Hardware"},
+{id:'horizon_fw',name:'地平线：西之绝境',genre:'开放世界动作',cpuBound:.35,vramGB:9,fps:{max:135,min:250,low1:90},source:"TechPowerUp / Tom's Hardware"},
+{id:'msfs2024',name:'微软模拟飞行 2024',genre:'模拟',cpuBound:.65,vramGB:10,fps:{max:70,min:120,low1:45},source:"TechPowerUp / Tom's Hardware"},
+{id:'cities_skylines2',name:'城市：天际线 2',genre:'模拟',cpuBound:.70,vramGB:9,fps:{max:75,min:130,low1:45},source:"TechPowerUp / Tom's Hardware"},
+{id:'civ6',name:'文明 VI',genre:'策略',cpuBound:.55,vramGB:4,fps:{max:240,min:380,low1:100},source:"TechPowerUp / Tom's Hardware"},
+{id:'total_war_3k',name:'全面战争：三国',genre:'策略',cpuBound:.55,vramGB:7,fps:{max:130,min:220,low1:80},source:"TechPowerUp / Tom's Hardware"}];
+const CPU_MAP=Object.fromEntries(CPU_LIST.map(c=>[c.id,c.name]));
+const GPU_MAP=Object.fromEntries(GPU_LIST.map(g=>[g.id,g.name]));
+const CPU_PERF=Object.fromEntries(CPU_LIST.map(c=>[c.id,c.perf]));
+const GPU_PERF=Object.fromEntries(GPU_LIST.map(g=>[g.id,g.perf]));
+const GPU_VRAM=Object.fromEntries(GPU_LIST.map(g=>[g.id,g.vramGB]));
+const GAME_MAP=Object.fromEntries(GAME_LIST.map(g=>[g.id,g]));
+const GRID='rgba(147,164,189,.12)',TICK='#93a4bd',LABEL='#e8eef7',GREEN='rgba(66,211,146,.85)',BLUE='rgba(77,159,255,.72)',FONT='11px "PingFang SC","Microsoft YaHei",sans-serif';
+const state={cpu:'',gpu:'',ramCapacity:'',ramFrequency:'',storage:'',resolution:'',refresh:'',game:''};
+let hideTimer=null;
+function clamp(v,min,max){return Math.min(max,Math.max(min,v))}
+function fillSelect(id,items,placeholder){const s=document.getElementById(id);if(!s)return;s.innerHTML='';if(placeholder){const p=document.createElement('option');p.value='';p.textContent=placeholder;s.appendChild(p)}items.forEach(i=>{const o=document.createElement('option');if(typeof i==='object'){o.value=i.id;o.textContent=i.name}else{o.value=i;o.textContent=i}s.appendChild(o)})}
+function fillGroupedSelect(id,groups,placeholder){const s=document.getElementById(id);if(!s)return;s.innerHTML='';if(placeholder){const p=document.createElement('option');p.value='';p.textContent=placeholder;s.appendChild(p)}groups.forEach(g=>{const og=document.createElement('optgroup');og.label=g.label;g.options.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;og.appendChild(o)});s.appendChild(og)})}
+function fillGameSelect(){const s=document.getElementById('game-select');if(!s)return;s.innerHTML='';const p=document.createElement('option');p.value='';p.textContent='请选择游戏';s.appendChild(p);const genres=[],by=new Map();GAME_LIST.forEach(g=>{if(!by.has(g.genre)){by.set(g.genre,[]);genres.push(g.genre)}by.get(g.genre).push(g)});genres.forEach(ge=>{const og=document.createElement('optgroup');og.label=ge;by.get(ge).forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;og.appendChild(o)});s.appendChild(og)})}
+function setSelect(id,value){const s=document.getElementById(id);if(s)s.value=value}
+function readState(){state.cpu=document.getElementById('cpu-select').value;state.gpu=document.getElementById('gpu-select').value;state.ramCapacity=document.getElementById('ram-capacity-select').value;state.ramFrequency=document.getElementById('ram-frequency-select').value;state.storage=document.getElementById('storage-select').value;state.resolution=document.getElementById('resolution-select').value;state.refresh=document.getElementById('refresh-select').value;state.game=document.getElementById('game-select').value}
+const cpuName=id=>CPU_MAP[id]||id,gpuName=id=>GPU_MAP[id]||id;
+function renderLiveConfig(){const el=document.getElementById('config-live-text'),p=[];if(state.cpu)p.push(cpuName(state.cpu));if(state.gpu)p.push(gpuName(state.gpu));if(state.ramCapacity&&state.ramFrequency)p.push(`${state.ramCapacity} ${state.ramFrequency}`);if(state.storage)p.push(state.storage);if(state.resolution&&state.refresh)p.push(`${state.resolution}@${state.refresh}`);if(state.game)p.push(GAME_MAP[state.game].name);el.textContent=p.length?p.join(' · '):'尚未选择完整配置'}
+function renderRamGenBadge(){const b=document.getElementById('ram-gen-badge');if(!b)return;if(/^DDR5/.test(state.ramFrequency)){b.textContent='DDR5';b.className='gen-badge ddr5'}else if(/^DDR4/.test(state.ramFrequency)){b.textContent='DDR4';b.className='gen-badge ddr4'}else{b.textContent='';b.className='gen-badge'}}
+function resolutionMp(r){const m=String(r).match(/(\d+)\s*[×x]\s*(\d+)/i);return m?(Number(m[1])*Number(m[2]))/1e6:0}
+function renderMonitorNote(){const el=document.getElementById('monitor-note');if(!el)return;if(state.resolution&&state.refresh){el.textContent=`画面约 ${Math.round(resolutionMp(state.resolution)*100)/100} MP · ${state.refresh}`}else el.textContent=''}
+function renderGameMeta(){const el=document.getElementById('game-meta'),g=GAME_MAP[state.game];if(!el)return;el.textContent=g?`类型：${g.genre} · 最高特效显存需求约 ${g.vramGB} GB · 数据来源：${g.source}`:''}
+function buildWarnings(){const w=[],mp=resolutionMp(state.resolution),hz=parseInt(state.refresh,10);if(state.ramCapacity&&parseInt(state.ramCapacity,10)<=8&&mp>=8.2)w.push('8GB 内存对 4K / 8K 游戏偏小，建议升级至 16GB 或以上。');if(state.storage==='HDD')w.push('HDD 会显著拖慢游戏加载与开放世界贴图流送，建议使用 NVMe SSD。');if(mp>=33&&hz>60)w.push('8K 高刷新率组合对显卡与线缆要求极高，建议使用 DP2.1 / HDMI2.1 及以上接口。');else if(mp>=8.2&&hz>=360)w.push('4K 超高刷新率需旗舰显卡与支持 DSC 的显示接口。');return w}
+function renderWarnings(){const box=document.getElementById('compat-notes');if(!box)return;box.innerHTML='';buildWarnings().forEach(t=>{const d=document.createElement('div');d.className='compat-note';d.textContent=t;box.appendChild(d)})}
+function onHardwareChange(){readState();renderLiveConfig();renderRamGenBadge();renderMonitorNote();renderGameMeta();renderWarnings();renderImpactCharts();hideResultBox()}
+const REFERENCE_MP=(2560*1440)/1e6,RES_SCALE_EXP=.82;
+function resolutionScaleFactor(r){const mp=resolutionMp(r);if(!mp)return 1;return clamp(Math.pow(REFERENCE_MP/mp,RES_SCALE_EXP),.04,2.5)}
+function predictFps(game){const g=GPU_PERF[state.gpu]??1,ci=CPU_PERF[state.cpu]??1,cf=clamp(1+(ci-1)*game.cpuBound,.7,1.05),rf=resolutionScaleFactor(state.resolution),qm=1,qmin=game.fps.min/game.fps.max;return{max:Math.round(clamp(game.fps.max*g*cf*rf*qm,1,1000)),min:Math.round(clamp(game.fps.max*g*cf*rf*qmin,1,1000)),low1:Math.round(clamp(game.fps.low1*g*cf*rf,1,1000)),factors:{gpuFactor:g,cpuFactor:cf,resFactor:rf,qualityMax:qm,qualityMin:qmin}}}
+function refreshAdvice(fps,hz){const r=hz>0?fps/hz:1;if(r<.9)return{state:'未完全利用',cls:'under',desc:`预测 ${fps} FPS，低于显示器 ${hz}Hz 刷新率。显卡无法跑满刷新率，建议降低画质或分辨率，或搭配更低刷新率的显示器。`};if(r<=1.1)return{state:'完美匹配',cls:'match',desc:`预测 ${fps} FPS，与显示器 ${hz}Hz 刷新率接近，画面流畅且资源利用合理。`};return{state:'超过显示器上限',cls:'over',desc:`预测 ${fps} FPS，高于显示器 ${hz}Hz 刷新率。多余帧率无法显示，建议开启垂直同步 / G-Sync / FreeSync，或升级更高刷新率显示器。`}}
+function showResultBox(){clearTimeout(hideTimer);const b=document.getElementById('result-box');b.classList.remove('hiding');b.classList.add('visible');b.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function hideResultBox(){const b=document.getElementById('result-box');if(!b.classList.contains('visible'))return;b.classList.remove('visible');b.classList.add('hiding');clearTimeout(hideTimer);hideTimer=setTimeout(()=>b.classList.remove('hiding'),320)}
+function buildProfileGrid(){const g=document.getElementById('profile-grid');g.innerHTML='';[['CPU',state.cpu?cpuName(state.cpu):'—'],['显卡',state.gpu?gpuName(state.gpu):'—'],['内存',state.ramCapacity&&state.ramFrequency?`${state.ramCapacity} ${state.ramFrequency}`:'—'],['硬盘',state.storage||'—'],['显示器',state.resolution&&state.refresh?`${state.resolution}@${state.refresh}`:'—']].forEach(([k,v])=>{const i=document.createElement('div');i.className='profile-item';const s=document.createElement('span');s.textContent=k;const st=document.createElement('strong');st.textContent=v;i.appendChild(s);i.appendChild(st);g.appendChild(i)})}
+function clearPrediction(){document.getElementById('game-info').textContent='';document.getElementById('fps-max').textContent='—';document.getElementById('fps-min').textContent='—';document.getElementById('fps-low1').textContent='—';const h=document.getElementById('refresh-hint');if(h){h.className='refresh-hint';document.getElementById('refresh-state').textContent='';document.getElementById('refresh-desc').textContent=''}document.getElementById('factors').textContent='';const v=document.getElementById('vram-note');v.textContent='';v.classList.remove('show')}
+function renderPrediction(game){const p=predictFps(game);document.getElementById('game-info').textContent=`${game.name}（${game.genre}）`;document.getElementById('fps-max').textContent=p.max;document.getElementById('fps-min').textContent=p.min;document.getElementById('fps-low1').textContent=p.low1;const hz=parseInt(state.refresh,10)||0,a=refreshAdvice(p.max,hz),h=document.getElementById('refresh-hint');h.className=`refresh-hint show ${a.cls}`;document.getElementById('refresh-state').textContent=a.state;document.getElementById('refresh-desc').textContent=a.desc;const f=p.factors;document.getElementById('factors').textContent=`CPU 单核性能权重 ${f.cpuFactor.toFixed(3)} × 显卡性能权重 ${f.gpuFactor.toFixed(3)} × 分辨率缩放系数 ${f.resFactor.toFixed(3)} × 特效倍率（最高 ${f.qualityMax.toFixed(3)} / 最低 ${f.qualityMin.toFixed(3)}）`;const gv=GPU_VRAM[state.gpu]??8,v=document.getElementById('vram-note');if(game.vramGB>gv){v.textContent=`注意：该游戏最高特效约需 ${game.vramGB} GB 显存，当前显卡仅 ${gv} GB，可能爆显存导致帧率明显下降。`;v.classList.add('show')}else{v.textContent='';v.classList.remove('show')}document.getElementById('result-title').textContent=`${game.name} · 帧率预测`;document.getElementById('result-note').textContent=`数据来源：${game.source} · 基准：${FPS_REFERENCE.note}。结果按 CPU 权重 × 显卡权重 × 分辨率缩放 × 特效倍率估算。`}
+function openResultBox(){readState();const m=[];if(!state.cpu)m.push('CPU');if(!state.gpu)m.push('显卡');if(!state.ramCapacity)m.push('内存容量');if(!state.ramFrequency)m.push('内存频率');if(!state.storage)m.push('硬盘');if(!state.resolution)m.push('分辨率');if(!state.refresh)m.push('刷新率');if(!state.game)m.push('游戏');buildProfileGrid();const t=document.getElementById('result-title'),n=document.getElementById('result-note');if(m.length){t.textContent='请先完成选择';clearPrediction();n.textContent=`缺少：${m.join('、')}`}else renderPrediction(GAME_MAP[state.game]);showResultBox()}
+function fitCanvas(c){const p=c.parentElement,w=p.clientWidth||600,h=p.clientHeight||380,d=window.devicePixelRatio||1;c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w,h}}
+function truncate(x,t,max){if(x.measureText(t).width<=max)return t;let s=t;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
+function drawBarChart(id,list,refId){const c=document.getElementById(id);if(!c)return;const f=fitCanvas(c),s=[...list].sort((a,b)=>b.perf-a.perf),mx=Math.max(...s.map(i=>i.perf))*1.15;f.x.clearRect(0,0,f.w,f.h);f.x.font=FONT;let ml=60;s.forEach(i=>ml=Math.max(ml,f.x.measureText(i.name).width));const padL=Math.min(ml+14,f.w*.45),padR=56,padT=10,padB=10,ph=f.h-padT-padB,row=ph/s.length;f.x.textBaseline='middle';s.forEach((i,k)=>{const y=padT+k*row,bw=Math.max((i.perf/mx)*(f.w-padL-padR),1);f.x.textAlign='right';f.x.fillStyle=LABEL;f.x.fillText(truncate(f.x,i.name,padL-12),padL-10,y+row/2);f.x.fillStyle=i.id===refId?GREEN:BLUE;f.x.fillRect(padL,y+3,bw,row-6);f.x.textAlign='left';f.x.fillStyle=TICK;f.x.fillText(i.perf.toFixed(2)+'×',padL+bw+6,y+row/2)})}
+function drawLineChart(id,labels,data,border,fill,points,xTitle){const c=document.getElementById(id);if(!c)return;const f=fitCanvas(c),padL=50,padR=18,padT=26,padB=44,pw=f.w-padL-padR,ph=f.h-padT-padB,mx=Math.max(...data,1)*1.2,X=i=>padL+(labels.length===1?pw/2:(i/(labels.length-1))*pw),Y=v=>padT+ph-(v/mx)*ph;f.x.clearRect(0,0,f.w,f.h);f.x.font=FONT;f.x.strokeStyle=GRID;f.x.fillStyle=TICK;f.x.textAlign='right';for(let s=0;s<=5;s++){const v=mx/5*s,y=Y(v);f.x.beginPath();f.x.moveTo(padL,y);f.x.lineTo(f.w-padR,y);f.x.stroke();f.x.fillText(String(Math.round(v)),padL-8,y+4)}f.x.textAlign='center';const step=labels.length>6?2:1;labels.forEach((lb,i)=>{if(i%step===0||i===labels.length-1)f.x.fillText(lb,X(i),f.h-padB+20)});f.x.fillText(xTitle,padL+pw/2,f.h-8);f.x.beginPath();data.forEach((v,i)=>{const px=X(i),py=Y(v);i?f.x.lineTo(px,py):f.x.moveTo(px,py)});f.x.lineTo(X(data.length-1),Y(0));f.x.lineTo(X(0),Y(0));f.x.closePath();f.x.fillStyle=fill;f.x.fill();f.x.beginPath();data.forEach((v,i)=>{const px=X(i),py=Y(v);i?f.x.lineTo(px,py):f.x.moveTo(px,py)});f.x.strokeStyle=border;f.x.lineWidth=2;f.x.lineJoin='round';f.x.stroke();data.forEach((v,i)=>{const px=X(i),py=Y(v);f.x.fillStyle=points?points[i]:border;f.x.beginPath();f.x.arc(px,py,4,0,Math.PI*2);f.x.fill();if(i%step===0||i===labels.length-1){f.x.fillStyle=TICK;f.x.fillText(String(v),px,py-9)}})}
+function renderRankCharts(){drawBarChart('cpu-chart',CPU_LIST,'9800x3d');drawBarChart('gpu-chart',GPU_LIST,'rtx4090')}
+const RAM_FREQ_SERIES=RAM_FREQUENCY_GROUPS.flatMap(g=>g.options);
+function memoryFreqFactor(freq,cpuBound){const p=RAM_FREQ_PERF[freq]??1;return clamp(1+(p-1)*cpuBound,.7,1.1)}
+function vramCapacityFactor(v,need){if(need<=0||v>=need)return 1;const r=v/need;return clamp(.2+.8*Math.pow(r,1.3),.1,1)}
+function renderMemoryFreqChart(){const game=GAME_MAP[state.game],base=game?predictFps(game).max:0;drawLineChart('mem-freq-chart',RAM_FREQ_SERIES.map(f=>f.replace(/DDR\d\s/,'')),RAM_FREQ_SERIES.map(f=>Math.round(clamp(base*(game?memoryFreqFactor(f,game.cpuBound):1),1,1000))),'#4d9fff','rgba(77,159,255,.12)',null,'内存频率 (MHz)')}
+function renderVramChart(){const game=GAME_MAP[state.game],need=game?game.vramGB:8,base=game?predictFps(game).max:0,b=document.getElementById('vram-req-badge');if(b)b.textContent=game?`· 该游戏需约 ${need}GB`:'';drawLineChart('vram-chart',VRAM_CAPACITIES.map(v=>v+'GB'),VRAM_CAPACITIES.map(v=>Math.round(clamp(base*(game?vramCapacityFactor(v,need):1),1,1000))),'#7b5cff','rgba(123,92,255,.12)',VRAM_CAPACITIES.map(v=>v<need?'#f2c879':'#42d392'),'显存容量')}
+function renderImpactCharts(){renderMemoryFreqChart();renderVramChart()}
+function init(){fillSelect('cpu-select',CPU_LIST,'请选择 CPU');fillSelect('gpu-select',GPU_LIST,'请选择显卡');fillSelect('ram-capacity-select',RAM_CAPACITIES,'请选择容量');fillGroupedSelect('ram-frequency-select',RAM_FREQUENCY_GROUPS,'请选择频率');fillSelect('storage-select',STORAGE_TYPES,'请选择硬盘');fillSelect('resolution-select',RESOLUTIONS,'请选择分辨率');fillSelect('refresh-select',REFRESH_RATES,'请选择刷新率');fillGameSelect();setSelect('cpu-select','9800x3d');setSelect('gpu-select','rtx4090');setSelect('ram-capacity-select','32GB');setSelect('ram-frequency-select','DDR5 6000');setSelect('storage-select','NVMe SSD');setSelect('resolution-select','2560×1440');setSelect('refresh-select','144Hz');setSelect('game-select','black_myth_wukong');readState();renderLiveConfig();renderRamGenBadge();renderMonitorNote();renderGameMeta();renderWarnings();renderRankCharts();renderImpactCharts();document.querySelectorAll('select').forEach(s=>s.addEventListener('change',onHardwareChange));document.getElementById('predict-btn').addEventListener('click',openResultBox);document.getElementById('result-close').addEventListener('click',hideResultBox);document.addEventListener('keydown',e=>{if(e.key==='Escape')hideResultBox()});window.addEventListener('resize',()=>{renderRankCharts();renderImpactCharts()});console.info(`已加载 ${GAME_LIST.length} 款游戏帧率基准数据（离线版）`)}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
